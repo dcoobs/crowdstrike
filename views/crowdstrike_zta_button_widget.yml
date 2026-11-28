@@ -1,0 +1,28 @@
+type: button
+widget_id: crowdstrike-zta-button-widget
+api_url: /module/crowdstrike/get_crowdstrike_zta_button_counts
+i18n_title: crowdstrike.zta_risk_title
+icon: fa-shield
+listing_link: /show/listing/crowdstrike/crowdstrike
+i18n_tooltip: crowdstrike.tooltips.zta_risk
+buttons:
+  - label: critical
+    class: btn-danger
+    i18n_label: crowdstrike.zta_risk.critical
+    i18n_tooltip: crowdstrike.zta_risk_tooltip.critical
+    search_component: zta_critical
+  - label: high
+    class: btn-warning
+    i18n_label: crowdstrike.zta_risk.high
+    i18n_tooltip: crowdstrike.zta_risk_tooltip.high
+    search_component: zta_high
+  - label: medium
+    class: btn-warning
+    i18n_label: crowdstrike.zta_risk.medium
+    i18n_tooltip: crowdstrike.zta_risk_tooltip.medium
+    search_component: zta_medium
+  - label: low
+    class: btn-success
+    i18n_label: crowdstrike.zta_risk.low
+    i18n_tooltip: crowdstrike.zta_risk_tooltip.low
+    search_component: zta_low
