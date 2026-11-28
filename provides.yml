@@ -1,4 +1,3 @@
-icon: fa-shield
 client_tabs:
     crowdstrike-tab:
         view: crowdstrike_client_tab

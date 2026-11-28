@@ -1,15 +1,5 @@
 <div id="crowdstrike-tab"></div>
-<div id="lister" style="font-size: large; float: right;">
-    <a href="/show/listing/crowdstrike/crowdstrike" title="List">
-        <i class="btn btn-default tab-btn fa fa-list-alt"></i>
-    </a>
-</div>
-<div id="report_btn" style="font-size: large; float: right;">
-    <a href="/show/report/crowdstrike/crowdstrike" title="Report">
-        <i class="btn btn-default tab-btn fa fa-bar-chart-o"></i>
-    </a>
-</div>
-<h2><i class="fa fa-shield"></i> <span data-i18n="crowdstrike.title"></span> <span id="crowdstrike_view_in"></span></h2>
+<h2><span data-i18n="crowdstrike.title"></span> <span id="crowdstrike_view_in"></span></h2>
 
 <div id="crowdstrike-msg" class="text-center">Loading CrowdStrike data...</div>
 
