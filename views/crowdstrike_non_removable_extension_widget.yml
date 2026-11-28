@@ -1,0 +1,21 @@
+type: button
+widget_id: crowdstrike-non-removable-extension-button-widget
+api_url: /module/crowdstrike/get_crowdstrike_non_removable_extension_button_counts
+i18n_title: crowdstrike.non_removable_extension_title
+icon: fa-lock
+listing_link: /show/listing/crowdstrike/crowdstrike
+i18n_tooltip: crowdstrike.tooltips.non_removable_extension
+buttons:
+  - label: "disabled"
+    i18n_label: no
+    class: btn-danger
+    search_component: non_removable_extension_no
+  - label: "unknown"
+    i18n_label: unknown
+    class: btn-warning
+    hide_when_zero: true
+    search_component: non_removable_extension_unknown
+  - label: "enabled"
+    i18n_label: yes
+    class: btn-success
+    search_component: non_removable_extension_yes

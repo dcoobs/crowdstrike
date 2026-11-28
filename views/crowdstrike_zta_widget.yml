@@ -1,0 +1,9 @@
+type: bargraph
+widget_id: crowdstrike-zta-widget
+api_url: /module/crowdstrike/get_crowdstrike_zta_score_breakdown
+i18n_title: crowdstrike.zta_title
+icon: fa-shield
+listing_link: /show/listing/crowdstrike/crowdstrike
+search_component: "'zta_score_' + e.data.label"
+i18n_tooltip: crowdstrike.tooltips.zta
+margin: {left: 40}
