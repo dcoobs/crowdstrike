@@ -1,59 +1,51 @@
 // CrowdStrike JavaScript module loaded
 
-// IMPORTANT: Most filters now include "installed = 1" requirement to match widget behavior
-// This ensures that clicking widget buttons returns the same count as shown in the widget
-// The installed column is at index 22 in the listing table
+// IMPORTANT: Widget stats count only installed = 1. Tablequery ORs separate
+// column searches, so AND crowdstrike.installed = 1 must live in the same
+// column search value as the field predicate (see power underpowered filters).
 
-// Core filter functions for 1/0/NULL values
+var INSTALLED_AND = ' AND crowdstrike.installed = 1';
+
+// Core filter helpers for 1 / 0 / NULL (+ installed) to match widget buckets
 var filter_yes = function(colNumber, d) {
-    d.columns[colNumber].search.value = '= 1';
+    d.columns[colNumber].search.value = '= 1' + INSTALLED_AND;
     d.search.value = '';
 }
 
 var filter_no = function(colNumber, d) {
-    d.columns[colNumber].search.value = '= 0';
+    d.columns[colNumber].search.value = '= 0' + INSTALLED_AND;
     d.search.value = '';
 }
 
 var filter_unknown = function(colNumber, d) {
-    d.columns[colNumber].search.value = 'IS NULL';
+    d.columns[colNumber].search.value = 'IS NULL' + INSTALLED_AND;
     d.search.value = '';
+}
+
+// Legacy unknown bucket used by some older stats (NULL or 2)
+var filter_unknown_or_two = function(colNumber, d) {
+    // Tablequery has no IS NULL OR = 2 sentinel; approximate with IS NULL + installed.
+    // Client script writes NULL for unknown (not 2); = 2 is legacy-only.
+    filter_unknown(colNumber, d);
 }
 
 // Filters
 
 var sensor_state = function(colNumber, d){
-    // Look for 'inactive' keyword
+    // inactive: sensor_active = 0 (widget), not != 1 (that pulled in NULL/unknown)
     if(d.search.value.match(/^inactive$/))
     {
-        // Add column specific search
-        d.columns[colNumber].search.value = '!= 1';
-        // Also filter for installed machines (column 22: crowdstrike.installed)
-        d.columns[22].search.value = '= 1';
-        // Clear global search
-        d.search.value = '';
+        filter_no(colNumber, d);
     }
 
-    // Look for 'active' keyword
     if(d.search.value.match(/^active$/))
     {
-        // Add column specific search
-        d.columns[colNumber].search.value = '= 1';
-        // Also filter for installed machines (column 22: crowdstrike.installed)
-        d.columns[22].search.value = '= 1';
-        // Clear global search
-        d.search.value = '';
+        filter_yes(colNumber, d);
     }
 
-    // Look for 'sensor_active_unknown' keyword
     if(d.search.value.match(/^sensor_active_unknown$/))
     {
-        // Add column specific search
-        d.columns[colNumber].search.value = 'IS NULL';
-        // Also filter for installed machines (column 22: crowdstrike.installed)
-        d.columns[22].search.value = '= 1';
-        // Clear global search
-        d.search.value = '';
+        filter_unknown_or_two(colNumber, d);
     }
 }
 
@@ -65,7 +57,7 @@ var protect_state = function(colNumber, d){
         filter_no(colNumber, d);
     }
     if(d.search.value.match(/^installguard_unknown$/)){
-        filter_unknown(colNumber, d);
+        filter_unknown_or_two(colNumber, d);
     }
 }
 
@@ -78,7 +70,7 @@ var global_status_filter = function(colNumber, d){
         filter_no(colNumber, d);
     }
     if(d.search.value.match(/^global_status_unknown$/)){
-        filter_unknown(colNumber, d);
+        filter_unknown_or_two(colNumber, d);
     }
 }
 
@@ -91,7 +83,7 @@ var fda_filter = function(colNumber, d){
         filter_no(colNumber, d);
     }
     if(d.search.value.match(/^full_disk_access_granted_unknown$/)){
-        filter_unknown(colNumber, d);
+        filter_unknown_or_two(colNumber, d);
     }
 }
 
@@ -182,7 +174,7 @@ var rfm_status_filter = function(colNumber, d){
         filter_no(colNumber, d);
     }
     if(d.search.value.match(/^rfm_status_unknown$/)){
-        filter_unknown(colNumber, d);
+        filter_unknown_or_two(colNumber, d);
     }
 }
 
@@ -238,29 +230,36 @@ var network_traffic_filter = function(colNumber, d){
     }
 }
 
-// Non Removable Extension Filter
+// Non Removable Extension Filter (widget also limits to macOS 15+)
 var non_removable_filter = function(colNumber, d){
+    var os15 = ' AND machine.os_version >= 15';
     if(d.search.value.match(/^non_removable_extension_yes$/)){
-        filter_yes(colNumber, d);
+        d.columns[colNumber].search.value = '= 1' + INSTALLED_AND + os15;
+        d.search.value = '';
     }
     if(d.search.value.match(/^non_removable_extension_no$/)){
-        filter_no(colNumber, d);
+        d.columns[colNumber].search.value = '= 0' + INSTALLED_AND + os15;
+        d.search.value = '';
     }
     if(d.search.value.match(/^non_removable_extension_unknown$/)){
-        filter_unknown(colNumber, d);
+        d.columns[colNumber].search.value = 'IS NULL' + INSTALLED_AND + os15;
+        d.search.value = '';
     }
 }
 
-// Installed Filter
+// Installed Filter (no extra installed AND)
 var installed_filter = function(colNumber, d){
     if(d.search.value.match(/^installed_yes$/)){
-        filter_yes(colNumber, d);
+        d.columns[colNumber].search.value = '= 1';
+        d.search.value = '';
     }
     if(d.search.value.match(/^installed_no$/)){
-        filter_no(colNumber, d);
+        d.columns[colNumber].search.value = '= 0';
+        d.search.value = '';
     }
     if(d.search.value.match(/^installed_unknown$/)){
-        filter_unknown(colNumber, d);
+        d.columns[colNumber].search.value = 'IS NULL';
+        d.search.value = '';
     }
 }
 
@@ -301,6 +300,25 @@ var service_management_filter = function(colNumber, d){
     }
     if(d.search.value.match(/^service_management_unknown$/)){
         filter_unknown(colNumber, d);
+    }
+}
+
+// Filters for System Extension widget deep links
+// Column searches are OR'd — put AND extras in one column search value.
+// Use AND (not &&); Tablequery only splits on AND.
+var sysext_filter = function(colNumber, d){
+    if(d.search.value.match(/^sysext_activated$/)){
+        d.columns[colNumber].search.value = '= 1' + INSTALLED_AND;
+        d.search.value = '';
+    }
+    if(d.search.value.match(/^sysext_present$/)){
+        // present but not activated
+        d.columns[colNumber].search.value = '= 1 AND crowdstrike.system_extension_activated = 0' + INSTALLED_AND;
+        d.search.value = '';
+    }
+    if(d.search.value.match(/^sysext_absent$/)){
+        d.columns[colNumber].search.value = '= 0' + INSTALLED_AND;
+        d.search.value = '';
     }
 }
 
@@ -398,8 +416,6 @@ var formatCrowdstrikeZtaScore = function(col, row) {
     cell.html(value ? '<span class="label ' + labelClass + '">' + value + '</span>' : '');
 };
 
-// Functions are defined and available
-
 // Make sure functions are in global scope
 window.formatCrowdstrikeRFMStatus = formatCrowdstrikeRFMStatus;
 window.formatCrowdstrikeSafeMode = formatCrowdstrikeSafeMode;
@@ -425,6 +441,9 @@ window.network_traffic_filter = network_traffic_filter;
 window.installed_filter = installed_filter;
 window.zta_band_filter = zta_band_filter;
 window.protect_state = protect_state;
+window.sensor_state = sensor_state;
+window.safe_mode_filter = safe_mode_filter;
+window.sysext_filter = sysext_filter;
 
 // Apply ZTA widget deep link: when listing loads with #zta_low etc. or #zta_score_85, set search so filter runs
 $(document).on('appReady', function() {
@@ -443,26 +462,6 @@ $(document).on('appReady', function() {
     }
 });
 
-// Functions are available when document is ready
 $(document).ready(function() {
     // Formatter functions are ready
 });
-
-// Filters for System Extension widget deep links
-var sysext_filter = function(colNumber, d){
-    if(d.search.value.match(/^sysext_activated$/)){
-        // system_extension_activated = 1
-        d.columns[colNumber].search.value = '= 1';
-        d.search.value = '';
-    }
-    if(d.search.value.match(/^sysext_present$/)){
-        // present but not activated: system_extension_present = 1 AND system_extension_activated != 1
-        d.columns[colNumber].search.value = '= 1 && system_extension_activated = 0';
-        d.search.value = '';
-    }
-    if(d.search.value.match(/^sysext_absent$/)){
-        // absent: system_extension_present = 0 (do not treat NULL as absent)
-        d.columns[colNumber].search.value = '= 0';
-        d.search.value = '';
-    }
-}
